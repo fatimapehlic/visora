@@ -1,0 +1,50 @@
+:root {
+    font-family: Arial, Helvetica, sans-serif;
+    color: #182e3b;
+    background-color: #faf9f5;
+    line-height: 1.6;
+    font-synthesis: none;
+
+    --primary: #14685f;
+    --primary-dark: #0d5149;
+    --dark: #182e3b;
+    --background: #faf9f5;
+    --white: #ffffff;
+    --muted: #52656a;
+    --border: #d1d9d6;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-width: 320px;
+}
+
+h1, h2, h3, p {
+    margin-top: 0;
+}
+
+a {
+    color: var(--primary);
+}
+
+button, input, select {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+:focus-visible {
+    outline: 3px solid #b45309;
+    outline-offset: 4px;
+}
+
+::selection {
+    background-color: var(--primary);
+    color: white;
+}
