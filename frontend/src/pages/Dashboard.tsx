@@ -8,6 +8,12 @@ import {
     getAuthError
 } from "../services/authService";
 
+import {
+    setVolunteerAvailability
+} from "../services/volunteerService";
+
+import VolunteerAvailability from "../components/VolunteerAvailability";
+
 export default function Dashboard() {
 
     const { user } = useAuth();
@@ -18,10 +24,25 @@ export default function Dashboard() {
 
     async function handleLogout() {
 
+        if (!user || loading) return;
+
         setError("");
         setLoading(true);
 
         try {
+
+            try {
+
+                await setVolunteerAvailability(
+                    user.uid,
+                    false
+                );
+
+            } catch {
+
+                // Presence will expire if the database
+                // cannot be reached during logout.
+            }
 
             await logoutVolunteer();
 
@@ -56,13 +77,10 @@ export default function Dashboard() {
                 Thank you for being part of the Visora community.
             </p>
 
-            {!user.displayName && (
-                <p role="status">
-                    Your account is active, but your name
-                    has not been saved. You will be able
-                    to complete your profile later.
-                </p>
-            )}
+            <VolunteerAvailability
+                key={user.uid}
+                uid={user.uid}
+            />
 
             <div className="dashboard-card">
 
@@ -80,17 +98,6 @@ export default function Dashboard() {
 
                 <p>
                     <strong>Account type:</strong> Volunteer
-                </p>
-
-            </div>
-
-            <div className="dashboard-card">
-
-                <h2>Availability</h2>
-
-                <p>
-                    Availability management will be
-                    available in the next development phase.
                 </p>
 
             </div>

@@ -1,0 +1,47 @@
+rules_version = '2';
+
+service cloud.firestore {
+    match /databases/{database}/documents {
+
+        function isVolunteer() {
+            return request.auth != null
+                && request.auth.token.firebase.sign_in_provider
+                    == 'password';
+        }
+
+        function isOwner(userId) {
+            return isVolunteer()
+                && request.auth.uid == userId;
+        }
+
+        match /volunteers/{userId} {
+
+            allow get: if isOwner(userId);
+
+            allow create: if isOwner(userId)
+                && request.resource.data.keys().hasOnly([
+                    'isAvailable',
+                    'createdAt',
+                    'lastSeenAt'
+                ])
+                && request.resource.data.isAvailable == false
+                && request.resource.data.createdAt == request.time
+                && request.resource.data.lastSeenAt == request.time;
+
+            allow update: if isOwner(userId)
+                && request.resource.data.diff(resource.data)
+                    .affectedKeys().hasOnly([
+                        'isAvailable',
+                        'lastSeenAt'
+                    ])
+                && request.resource.data.isAvailable is bool
+                && request.resource.data.lastSeenAt == request.time;
+
+            allow list, delete: if false;
+        }
+
+        match /{document=**} {
+            allow read, write: if false;
+        }
+    }
+}
