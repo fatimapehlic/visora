@@ -679,3 +679,111 @@ main {
 .empty-state small {
     font-size: 14px;
 }
+/* Assistance waiting screen */
+
+.waiting-panel {
+    padding: 32px 20px;
+    background-color: #e1efeb;
+    border-radius: 16px;
+    margin: 24px 0;
+    text-align: center;
+}
+
+.waiting-panel h2 {
+    font-size: 28px;
+}
+
+.waiting-spinner {
+    width: 56px;
+    height: 56px;
+    border: 5px solid #bdd6ce;
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    margin: 0 auto 24px;
+    animation: waiting-spin 1s linear infinite;
+}
+
+@keyframes waiting-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.waiting-timer {
+    font-size: 36px;
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+    color: var(--primary-dark);
+}
+
+.request-status-message {
+    font-weight: 600;
+    color: var(--dark);
+}
+
+.request-card .error-message {
+    background-color: #fef2f2;
+    color: #991b1b;
+    border-left: 4px solid #dc2626;
+    padding: 16px;
+    border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .waiting-spinner {
+        animation: none;
+    }
+}
+/* Incoming assistance requests */
+
+.incoming-request {
+    background-color: #e1efeb;
+    border: 1px solid var(--primary);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 16px;
+}
+
+.incoming-request h3 {
+    font-size: 22px;
+    margin-bottom: 12px;
+}
+
+.request-expiry {
+    color: var(--muted);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.request-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.request-actions .btn {
+    flex: 1;
+}
+
+.success-message {
+    background-color: #dcfce7;
+    color: #166534;
+    border-left: 4px solid #15803d;
+    border-radius: 8px;
+    padding: 16px;
+    font-weight: 600;
+    margin-bottom: 20px;
+}
+
+@media (max-width: 768px) {
+
+    .request-actions {
+        flex-direction: column;
+    }
+
+    .incoming-request {
+        padding: 20px;
+    }
+}

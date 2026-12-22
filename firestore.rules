@@ -9,10 +9,72 @@ service cloud.firestore {
                     == 'password';
         }
 
+        function isGuest() {
+            return request.auth != null
+                && request.auth.token.firebase.sign_in_provider
+                    == 'anonymous';
+        }
+
         function isOwner(userId) {
             return isVolunteer()
                 && request.auth.uid == userId;
         }
+
+        function requestPath(id) {
+            return /databases/$(database)/documents/assistanceRequests/$(id);
+        }
+
+        function guestPath(uid) {
+            return /databases/$(database)/documents/guestSessions/$(uid);
+        }
+
+        function volunteerPath(uid) {
+            return /databases/$(database)/documents/volunteers/$(uid);
+        }
+
+        function isClosed(status) {
+            return status in [
+                'cancelled',
+                'expired',
+                'completed'
+            ];
+        }
+
+        function hasVolunteerProfile() {
+            return isVolunteer()
+                && exists(volunteerPath(request.auth.uid));
+        }
+
+        function isFree(profile) {
+            return profile.get('activeRequestId', null) == null
+                || isClosed(
+                    get(requestPath(profile.activeRequestId)).data.status
+                );
+        }
+
+        function isAvailable(profile) {
+            return profile.isAvailable == true
+                && profile.lastSeenAt
+                    + duration.value(90, 's') > request.time;
+        }
+
+        function validGuestPointer(uid) {
+            return request.resource.data.keys().hasOnly([
+                    'activeRequestId'
+                ])
+                && request.resource.data.activeRequestId is string
+                && getAfter(
+                    requestPath(request.resource.data.activeRequestId)
+                ).data.requesterId == uid
+                && getAfter(
+                    requestPath(request.resource.data.activeRequestId)
+                ).data.status == 'pending'
+                && getAfter(
+                    requestPath(request.resource.data.activeRequestId)
+                ).data.createdAt == request.time;
+        }
+
+        // Volunteer profiles
 
         match /volunteers/{userId} {
 
@@ -28,6 +90,8 @@ service cloud.firestore {
                 && request.resource.data.createdAt == request.time
                 && request.resource.data.lastSeenAt == request.time;
 
+            // Availability and heartbeat updates
+
             allow update: if isOwner(userId)
                 && request.resource.data.diff(resource.data)
                     .affectedKeys().hasOnly([
@@ -37,7 +101,186 @@ service cloud.firestore {
                 && request.resource.data.isAvailable is bool
                 && request.resource.data.lastSeenAt == request.time;
 
+            // Assign an active request atomically
+
+            allow update: if isOwner(userId)
+                && isFree(resource.data)
+                && isAvailable(resource.data)
+                && request.resource.data.diff(resource.data)
+                    .affectedKeys().hasOnly([
+                        'activeRequestId'
+                    ])
+                && request.resource.data.activeRequestId is string
+                && get(
+                    requestPath(request.resource.data.activeRequestId)
+                ).data.status == 'pending'
+                && getAfter(
+                    requestPath(request.resource.data.activeRequestId)
+                ).data.status == 'accepted'
+                && getAfter(
+                    requestPath(request.resource.data.activeRequestId)
+                ).data.volunteerId == userId;
+
             allow list, delete: if false;
+
+            // Requests declined by this volunteer
+
+            match /declinedRequests/{requestId} {
+
+                allow get, list: if isOwner(userId);
+
+                allow create, update: if isOwner(userId)
+                    && request.resource.data.keys().hasOnly([
+                        'declinedAt'
+                    ])
+                    && request.resource.data.declinedAt == request.time
+                    && get(requestPath(requestId)).data.status
+                        == 'pending';
+
+                allow delete: if false;
+            }
+        }
+
+        // Anonymous guest sessions
+
+        match /guestSessions/{userId} {
+
+            allow get: if isGuest()
+                && request.auth.uid == userId;
+
+            allow create: if isGuest()
+                && request.auth.uid == userId
+                && validGuestPointer(userId);
+
+            allow update: if isGuest()
+                && request.auth.uid == userId
+                && validGuestPointer(userId)
+                && isClosed(
+                    getAfter(
+                        requestPath(resource.data.activeRequestId)
+                    ).data.status
+                );
+
+            allow list, delete: if false;
+        }
+
+        // Assistance requests
+
+        match /assistanceRequests/{requestId} {
+
+            allow get: if (
+                    isGuest()
+                    && resource.data.requesterId == request.auth.uid
+                )
+                || (
+                    isVolunteer()
+                    && resource.data.volunteerId == request.auth.uid
+                )
+                || (
+                    hasVolunteerProfile()
+                    && resource.data.status == 'pending'
+                );
+
+            allow list: if hasVolunteerProfile()
+                && resource.data.status == 'pending'
+                && request.query.limit <= 30;
+
+            allow create: if isGuest()
+                && request.resource.data.keys().hasAll([
+                    'requesterId',
+                    'volunteerId',
+                    'status',
+                    'createdAt',
+                    'acceptedAt',
+                    'endedAt'
+                ])
+                && request.resource.data.keys().hasOnly([
+                    'requesterId',
+                    'volunteerId',
+                    'status',
+                    'createdAt',
+                    'acceptedAt',
+                    'endedAt'
+                ])
+                && request.resource.data.requesterId == request.auth.uid
+                && request.resource.data.volunteerId == null
+                && request.resource.data.status == 'pending'
+                && request.resource.data.createdAt == request.time
+                && request.resource.data.acceptedAt == null
+                && request.resource.data.endedAt == null
+                && getAfter(
+                    guestPath(request.auth.uid)
+                ).data.activeRequestId == requestId;
+
+            // Guest cancellation and expiration
+
+            allow update: if isGuest()
+                && resource.data.requesterId == request.auth.uid
+                && request.resource.data.diff(resource.data)
+                    .affectedKeys().hasOnly([
+                        'status',
+                        'endedAt'
+                    ])
+                && request.resource.data.endedAt == request.time
+                && (
+                    (
+                        resource.data.status in [
+                            'pending',
+                            'accepted'
+                        ]
+                        && request.resource.data.status
+                            == 'cancelled'
+                    )
+                    ||
+                    (
+                        resource.data.status == 'pending'
+                        && request.resource.data.status == 'expired'
+                        && request.time >=
+                            resource.data.createdAt
+                            + duration.value(120, 's')
+                    )
+                );
+
+            // Volunteer accepts a pending request
+
+            allow update: if hasVolunteerProfile()
+                && resource.data.status == 'pending'
+                && resource.data.volunteerId == null
+                && resource.data.createdAt
+                    + duration.value(120, 's') > request.time
+                && isAvailable(
+                    get(volunteerPath(request.auth.uid)).data
+                )
+                && isFree(
+                    get(volunteerPath(request.auth.uid)).data
+                )
+                && request.resource.data.diff(resource.data)
+                    .affectedKeys().hasOnly([
+                        'status',
+                        'volunteerId',
+                        'acceptedAt'
+                    ])
+                && request.resource.data.status == 'accepted'
+                && request.resource.data.volunteerId == request.auth.uid
+                && request.resource.data.acceptedAt == request.time
+                && getAfter(
+                    volunteerPath(request.auth.uid)
+                ).data.activeRequestId == requestId;
+
+            // Volunteer cancels an accepted request
+
+            allow update: if isVolunteer()
+                && resource.data.volunteerId == request.auth.uid
+                && resource.data.status == 'accepted'
+                && request.resource.data.diff(resource.data)
+                    .affectedKeys().hasOnly([
+                        'status',
+                        'endedAt'
+                    ])
+                && request.resource.data.status == 'cancelled'
+                && request.resource.data.endedAt == request.time;
+
+            allow delete: if false;
         }
 
         match /{document=**} {

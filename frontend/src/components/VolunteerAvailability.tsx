@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { onSnapshot, Timestamp } from "firebase/firestore";
+import VolunteerRequests from "./VolunteerRequests";
 
 import {
     volunteerRef,
@@ -17,6 +18,7 @@ type AvailabilityProps = {
 type Presence = {
     isAvailable: boolean;
     lastSeenAt: number;
+    activeRequestId: string | null;
 };
 
 export default function VolunteerAvailability({
@@ -75,7 +77,8 @@ export default function VolunteerAvailability({
 
                         setPresence({
                             isAvailable: data.isAvailable === true,
-                            lastSeenAt: data.lastSeenAt.toMillis()
+                            lastSeenAt: data.lastSeenAt.toMillis(),
+                            activeRequestId: data.activeRequestId ?? null
                         });
 
                         setConnected(!snapshot.metadata.fromCache);
@@ -232,26 +235,12 @@ export default function VolunteerAvailability({
 
             </div>
 
-            <div className="dashboard-card">
+          <VolunteerRequests
+              uid={uid}
+              online={online}
+              activeRequestId={presence?.activeRequestId ?? null}
+          />
 
-                <h2>Incoming requests</h2>
-
-                <div className="empty-state">
-
-                    <p>
-                        {online
-                            ? "You are ready to receive assistance requests."
-                            : "Go online to receive assistance requests."}
-                    </p>
-
-                    <small>
-                        Request matching will be connected
-                        in the next development phase.
-                    </small>
-
-                </div>
-
-            </div>
         </>
     );
 }
