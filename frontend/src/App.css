@@ -566,3 +566,62 @@ main {
         font-size: 24px;
     }
 }
+/* Disabled buttons */
+
+.btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+/* Volunteer dashboard */
+
+.dashboard-page {
+    max-width: 900px;
+    padding-top: 48px;
+    padding-bottom: 48px;
+}
+
+.dashboard-page h1 {
+    font-size: clamp(30px, 5vw, 42px);
+    line-height: 1.2;
+    margin-bottom: 16px;
+}
+
+.dashboard-description {
+    color: var(--muted);
+    font-size: 18px;
+    margin-bottom: 32px;
+}
+
+.dashboard-card {
+    background-color: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 24px;
+    overflow-wrap: anywhere;
+}
+
+.dashboard-card p:last-child {
+    margin-bottom: 0;
+}
+
+.loading-message {
+    padding: 48px 20px;
+    text-align: center;
+}
+
+.dashboard-page .error-message {
+    background-color: #fef2f2;
+    color: #991b1b;
+    border-left: 4px solid #dc2626;
+    padding: 16px;
+    border-radius: 8px;
+}
+
+@media (max-width: 768px) {
+
+    .dashboard-card {
+        padding: 20px;
+    }
+}

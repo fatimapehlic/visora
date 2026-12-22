@@ -1,23 +1,55 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
+
+import {
+    loginVolunteer,
+    getAuthError
+} from "../services/authService";
 
 export default function Login() {
 
+    const navigate = useNavigate();
+
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
-    const [message, setMessage] = useState("");
+    const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
 
-    function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    async function handleSubmit(
+        event: FormEvent<HTMLFormElement>
+    ) {
         event.preventDefault();
 
-        setMessage("Authentication is not connected yet.");
+        if (loading) return;
+
+        setError("");
+        setLoading(true);
+
+        try {
+
+            await loginVolunteer(email, password);
+
+            navigate("/dashboard", { replace: true });
+
+        } catch (error) {
+
+            setError(getAuthError(error));
+
+        } finally {
+
+            setLoading(false);
+        }
     }
 
     return (
         <section className="auth-page">
 
-            <form className="auth-card" onSubmit={handleSubmit}>
+            <form
+                className="auth-card"
+                onSubmit={handleSubmit}
+                aria-busy={loading}
+            >
 
                 <h1>Volunteer login</h1>
 
@@ -30,7 +62,10 @@ export default function Login() {
                     name="email"
                     type="email"
                     value={email}
-                    onChange={(event) => setEmail(event.target.value)}
+                    onChange={(event) => {
+                        setEmail(event.target.value);
+                        setError("");
+                    }}
                     autoComplete="email"
                     required
                 />
@@ -42,16 +77,34 @@ export default function Login() {
                     name="password"
                     type="password"
                     value={password}
-                    onChange={(event) => setPassword(event.target.value)}
+                    onChange={(event) => {
+                        setPassword(event.target.value);
+                        setError("");
+                    }}
                     autoComplete="current-password"
                     required
                 />
 
-                <button type="submit" className="btn btn-primary">
-                    Log in
+                {error && (
+                    <p
+                        className="error-message"
+                        role="alert"
+                    >
+                        {error}
+                    </p>
+                )}
+
+                <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={loading}
+                >
+                    {loading ? "Logging in..." : "Log in"}
                 </button>
 
-                <p role="status">{message}</p>
+                <p role="status" className="sr-only">
+                    {loading ? "Logging in to your account." : ""}
+                </p>
 
                 <p>
                     Not a volunteer yet?{" "}
@@ -60,7 +113,9 @@ export default function Login() {
 
                 <p>
                     Need visual assistance?{" "}
-                    <Link to="/request">Request assistance</Link>
+                    <Link to="/request">
+                        Request assistance
+                    </Link>
                 </p>
 
             </form>

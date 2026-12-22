@@ -8,6 +8,8 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import RequestAssistance from "./pages/RequestAssistance";
 import Information from "./pages/Information";
+import Dashboard from "./pages/Dashboard";
+import RequireVolunteer from "./components/RequireVolunteer";
 
 import "./App.css";
 
@@ -57,6 +59,14 @@ export default function App() {
                         path="/information"
                         element={<Information />}
                     />
+                    <Route
+                        path="/dashboard"
+                        element={
+                             <RequireVolunteer>
+                                 <Dashboard />
+                             </RequireVolunteer>
+                        }
+/>
 
                 </Routes>
 

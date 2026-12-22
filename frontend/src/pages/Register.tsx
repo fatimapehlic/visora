@@ -1,33 +1,80 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
+
+import {
+    registerVolunteer,
+    getAuthError
+} from "../services/authService";
 
 export default function Register() {
+
+    const navigate = useNavigate();
 
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
-    const [message, setMessage] = useState("");
-    const [passwordError, setPasswordError] = useState(false);
 
-    function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    const [error, setError] = useState("");
+    const [passwordError, setPasswordError] = useState(false);
+    const [loading, setLoading] = useState(false);
+
+    async function handleSubmit(
+        event: FormEvent<HTMLFormElement>
+    ) {
         event.preventDefault();
 
-        if (password !== confirmPassword) {
-            setPasswordError(true);
-            setMessage("");
+        if (loading) return;
+
+        setError("");
+        setPasswordError(false);
+
+        if (!name.trim()) {
+            setError("Please enter your full name.");
             return;
         }
 
-        setPasswordError(false);
-        setMessage("Registration is not connected yet.");
+        if (password.length < 8) {
+            setError("Use at least 8 characters for your password.");
+            return;
+        }
+
+        if (password !== confirmPassword) {
+            setPasswordError(true);
+            return;
+        }
+
+        setLoading(true);
+
+        try {
+
+            await registerVolunteer(
+                name,
+                email,
+                password
+            );
+
+            navigate("/dashboard", { replace: true });
+
+        } catch (error) {
+
+            setError(getAuthError(error));
+
+        } finally {
+
+            setLoading(false);
+        }
     }
 
     return (
         <section className="auth-page">
 
-            <form className="auth-card" onSubmit={handleSubmit}>
+            <form
+                className="auth-card"
+                onSubmit={handleSubmit}
+                aria-busy={loading}
+            >
 
                 <h1>Become a volunteer</h1>
 
@@ -43,7 +90,9 @@ export default function Register() {
                     name="name"
                     type="text"
                     value={name}
-                    onChange={(event) => setName(event.target.value)}
+                    onChange={(event) =>
+                        setName(event.target.value)
+                    }
                     autoComplete="name"
                     required
                 />
@@ -55,7 +104,9 @@ export default function Register() {
                     name="email"
                     type="email"
                     value={email}
-                    onChange={(event) => setEmail(event.target.value)}
+                    onChange={(event) =>
+                        setEmail(event.target.value)
+                    }
                     autoComplete="email"
                     required
                 />
@@ -70,7 +121,7 @@ export default function Register() {
                     onChange={(event) => {
                         setPassword(event.target.value);
                         setPasswordError(false);
-                        setMessage("");
+                        setError("");
                     }}
                     autoComplete="new-password"
                     minLength={8}
@@ -78,7 +129,10 @@ export default function Register() {
                     required
                 />
 
-                <small id="password-help" className="field-help">
+                <small
+                    id="password-help"
+                    className="field-help"
+                >
                     Use at least 8 characters.
                 </small>
 
@@ -94,12 +148,16 @@ export default function Register() {
                     onChange={(event) => {
                         setConfirmPassword(event.target.value);
                         setPasswordError(false);
-                        setMessage("");
+                        setError("");
                     }}
-                    className={passwordError ? "input-error" : ""}
+                    className={
+                        passwordError ? "input-error" : ""
+                    }
                     aria-invalid={passwordError}
                     aria-describedby={
-                        passwordError ? "password-error" : undefined
+                        passwordError
+                            ? "password-error"
+                            : undefined
                     }
                     autoComplete="new-password"
                     required
@@ -115,11 +173,30 @@ export default function Register() {
                     </p>
                 )}
 
-                <button type="submit" className="btn btn-primary">
-                    Create volunteer account
+                {error && (
+                    <p
+                        className="error-message"
+                        role="alert"
+                    >
+                        {error}
+                    </p>
+                )}
+
+                <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={loading}
+                >
+                    {loading
+                        ? "Creating account..."
+                        : "Create volunteer account"}
                 </button>
 
-                <p role="status">{message}</p>
+                <p role="status" className="sr-only">
+                    {loading
+                        ? "Your account is being created."
+                        : ""}
+                </p>
 
                 <p>
                     Already a volunteer?{" "}

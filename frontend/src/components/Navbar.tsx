@@ -1,6 +1,12 @@
 import { NavLink } from "react-router";
+import { useAuth } from "../contexts/AuthContext";
 
 export default function Navbar() {
+
+    const { user, loading } = useAuth();
+
+    const isVolunteer = user && !user.isAnonymous;
+
     return (
         <header className="navbar">
 
@@ -9,7 +15,7 @@ export default function Navbar() {
                 aria-label="Main navigation"
             >
 
-                <NavLink to="/" className="logo">
+                <NavLink to="/" className="logo" end>
                     visora.
                 </NavLink>
 
@@ -23,16 +29,29 @@ export default function Navbar() {
                         Information
                     </NavLink>
 
-                    <NavLink to="/login">
-                        Volunteer login
-                    </NavLink>
+                    {!loading && (
+                        isVolunteer ? (
+                            <NavLink
+                                to="/dashboard"
+                                className="btn btn-primary"
+                            >
+                                Dashboard
+                            </NavLink>
+                        ) : (
+                            <>
+                                <NavLink to="/login">
+                                    Volunteer login
+                                </NavLink>
 
-                    <NavLink
-                        to="/register"
-                        className="btn btn-primary"
-                    >
-                        Join as a volunteer
-                    </NavLink>
+                                <NavLink
+                                    to="/register"
+                                    className="btn btn-primary"
+                                >
+                                    Join as a volunteer
+                                </NavLink>
+                            </>
+                        )
+                    )}
 
                 </div>
 
