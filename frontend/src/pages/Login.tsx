@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router";
 
 import {
     loginVolunteer,
+    resetVolunteerPassword,
     getAuthError
 } from "../services/authService";
 
@@ -14,7 +15,9 @@ export default function Login() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
+    const [message, setMessage] = useState("");
     const [loading, setLoading] = useState(false);
+    const [resetLoading, setResetLoading] = useState(false);
 
     async function handleSubmit(
         event: FormEvent<HTMLFormElement>
@@ -24,6 +27,7 @@ export default function Login() {
         if (loading) return;
 
         setError("");
+        setMessage("");
         setLoading(true);
 
         try {
@@ -42,13 +46,36 @@ export default function Login() {
         }
     }
 
+    async function handleForgotPassword() {
+        setError("");
+        setMessage("");
+
+        if (!email.trim()) {
+            setError("Please enter your email address first to reset your password.");
+            return;
+        }
+
+        setResetLoading(true);
+
+        try {
+            await resetVolunteerPassword(email);
+            setMessage(
+                "Password reset link sent. Please check your email inbox."
+            );
+        } catch (error) {
+            setError(getAuthError(error));
+        } finally {
+            setResetLoading(false);
+        }
+    }
+
     return (
         <section className="auth-page">
 
             <form
                 className="auth-card"
                 onSubmit={handleSubmit}
-                aria-busy={loading}
+                aria-busy={loading || resetLoading}
             >
 
                 <h1>Volunteer login</h1>
@@ -65,6 +92,7 @@ export default function Login() {
                     onChange={(event) => {
                         setEmail(event.target.value);
                         setError("");
+                        setMessage("");
                     }}
                     autoComplete="email"
                     required
@@ -84,6 +112,22 @@ export default function Login() {
                     autoComplete="current-password"
                     required
                 />
+
+                <button
+                    type="button"
+                    className="btn btn-outline"
+                    onClick={handleForgotPassword}
+                    disabled={resetLoading || loading}
+                    style={{ alignSelf: "flex-start", marginBottom: "8px" }}
+                >
+                    {resetLoading ? "Sending reset link..." : "Forgot password?"}
+                </button>
+
+                {message && (
+                    <p className="success-message" role="status">
+                        {message}
+                    </p>
+                )}
 
                 {error && (
                     <p

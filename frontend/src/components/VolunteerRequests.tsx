@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router";
 
 import {
     watchPendingRequests,
@@ -28,7 +29,12 @@ export default function VolunteerRequests({
     activeRequestId
 }: RequestsProps) {
 
-    if (activeRequestId) {
+    const hasValidActiveRequest =
+        typeof activeRequestId === "string" &&
+        activeRequestId.trim() !== "" &&
+        activeRequestId !== "null";
+
+    if (hasValidActiveRequest) {
         return (
             <AssignedRequest
                 key={activeRequestId}
@@ -52,9 +58,10 @@ function AssignedRequest({
     online: boolean;
 }) {
 
-    const [status, setStatus] =
-        useState<RequestStatus | null>(null);
+    const navigate = useNavigate();
 
+    const [status, setStatus] = useState<RequestStatus | null>(null);
+    const [missingOrFailed, setMissingOrFailed] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
 
@@ -62,8 +69,13 @@ function AssignedRequest({
 
         return watchAssignedRequest(
             requestId,
-            setStatus,
-            () => setError("Unable to load your active request.")
+            (nextStatus) => {
+                setMissingOrFailed(false);
+                setStatus(nextStatus);
+            },
+            () => {
+                setMissingOrFailed(true);
+            }
         );
 
     }, [requestId]);
@@ -89,7 +101,9 @@ function AssignedRequest({
         }
     }
 
+    // Ako je poziv završen, otkazan, istekao ili ne postoji — automatski prikaži nove zahtjeve
     if (
+        missingOrFailed ||
         status === "cancelled" ||
         status === "completed" ||
         status === "expired"
@@ -123,21 +137,27 @@ function AssignedRequest({
                         an assistance seeker.
                     </p>
 
-                    <p>
-                        Video calling will be available
-                        in the next development phase.
-                    </p>
+                    <div className="request-actions">
+                        <button
+                            type="button"
+                            className="btn btn-primary"
+                            onClick={() => navigate(`/call/${requestId}`)}
+                            disabled={busy}
+                        >
+                            Join video call
+                        </button>
 
-                    <button
-                        type="button"
-                        className="btn btn-outline"
-                        onClick={handleCancel}
-                        disabled={busy}
-                    >
-                        {busy
-                            ? "Cancelling..."
-                            : "Cancel connection"}
-                    </button>
+                        <button
+                            type="button"
+                            className="btn btn-outline"
+                            onClick={handleCancel}
+                            disabled={busy}
+                        >
+                            {busy
+                                ? "Cancelling..."
+                                : "Cancel connection"}
+                        </button>
+                    </div>
                 </>
             )}
 

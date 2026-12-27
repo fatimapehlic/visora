@@ -1,26 +1,43 @@
 :root {
-    font-family: Arial, Helvetica, sans-serif;
-    color: #182e3b;
-    background-color: #faf9f5;
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    color: #102320;
+    background-color: #f3efe6;
     line-height: 1.6;
     font-synthesis: none;
 
-    --primary: #14685f;
-    --primary-dark: #0d5149;
-    --dark: #182e3b;
-    --background: #faf9f5;
+    --primary: #0d6b5a;
+    --primary-dark: #074439;
+    --accent-teal: #0b4f5c;
+    --accent-mint: #d3ede5;
+    --accent-amber: #c96a1b;
+    --dark: #0f211e;
+    --background: #f3efe6;
     --white: #ffffff;
-    --muted: #52656a;
-    --border: #d1d9d6;
+    --muted: #4b615c;
+    --border: rgba(15, 33, 30, 0.14);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-* {
+*,
+*::before,
+*::after {
     box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
 }
 
 body {
     margin: 0;
     min-width: 320px;
+    background:
+        radial-gradient(circle at 15% 10%, rgba(13, 107, 90, 0.16), transparent 45%),
+        radial-gradient(circle at 88% 18%, rgba(11, 79, 92, 0.14), transparent 45%),
+        radial-gradient(circle at 50% 95%, rgba(201, 106, 27, 0.08), transparent 50%),
+        var(--background);
+    color: var(--dark);
+    -webkit-font-smoothing: antialiased;
 }
 
 h1, h2, h3, p {
@@ -40,11 +57,11 @@ button {
 }
 
 :focus-visible {
-    outline: 3px solid #b45309;
+    outline: 3px solid var(--accent-amber);
     outline-offset: 4px;
 }
 
 ::selection {
     background-color: var(--primary);
-    color: white;
+    color: var(--white);
 }

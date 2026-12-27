@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-
+import VolunteerHistory from "../components/VolunteerHistory";
 import { useAuth } from "../contexts/AuthContext";
 
 import {
@@ -81,6 +81,8 @@ export default function Dashboard() {
                 key={user.uid}
                 uid={user.uid}
             />
+
+            <VolunteerHistory uid={user.uid} />
 
             <div className="dashboard-card">
 

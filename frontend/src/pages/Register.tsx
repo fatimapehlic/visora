@@ -7,6 +7,15 @@ import {
     getAuthError
 } from "../services/authService";
 
+function isStrongPassword(password: string): boolean {
+    const hasMinLength = password.length >= 8;
+    const hasUpperCase = /[A-Z]/.test(password);
+    const hasNumber = /\d/.test(password);
+    const hasSpecialChar = /[^A-Za-z0-9]/.test(password);
+
+    return hasMinLength && hasUpperCase && hasNumber && hasSpecialChar;
+}
+
 export default function Register() {
 
     const navigate = useNavigate();
@@ -35,8 +44,10 @@ export default function Register() {
             return;
         }
 
-        if (password.length < 8) {
-            setError("Use at least 8 characters for your password.");
+        if (!isStrongPassword(password)) {
+            setError(
+                "Password must be at least 8 characters long and include an uppercase letter, a number, and a special character."
+            );
             return;
         }
 
@@ -133,7 +144,7 @@ export default function Register() {
                     id="password-help"
                     className="field-help"
                 >
-                    Use at least 8 characters.
+                    At least 8 characters, with an uppercase letter, a number, and a special character.
                 </small>
 
                 <label htmlFor="confirmPassword">
