@@ -181,9 +181,13 @@ service cloud.firestore {
                     && resource.data.status == 'pending'
                 );
 
+            // Separate list rules for pending queue and volunteer's own session history
             allow list: if hasVolunteerProfile()
                 && resource.data.status == 'pending'
                 && request.query.limit <= 30;
+
+            allow list: if hasVolunteerProfile()
+                && resource.data.volunteerId == request.auth.uid;
 
             allow create: if isGuest()
                 && request.resource.data.keys().hasAll([
@@ -280,7 +284,48 @@ service cloud.firestore {
                 && request.resource.data.status == 'cancelled'
                 && request.resource.data.endedAt == request.time;
 
+            // Either participant completes an active call (with durationSeconds)
+
+            allow update: if resource.data.status == 'accepted'
+                && (
+                    (isGuest() && resource.data.requesterId == request.auth.uid)
+                    || (isVolunteer() && resource.data.volunteerId == request.auth.uid)
+                )
+                && request.resource.data.diff(resource.data)
+                    .affectedKeys().hasOnly([
+                        'status',
+                        'endedAt',
+                        'durationSeconds'
+                    ])
+                && request.resource.data.status == 'completed'
+                && request.resource.data.endedAt == request.time
+                && request.resource.data.durationSeconds is int
+                && request.resource.data.durationSeconds >= 0;
+
             allow delete: if false;
+
+            // WebRTC signaling subcollection (only matched participants)
+
+            match /webrtc/{docId} {
+                function isParticipant() {
+                    let req = get(requestPath(requestId)).data;
+                    return (isGuest() && req.requesterId == request.auth.uid)
+                        || (isVolunteer() && req.volunteerId == request.auth.uid);
+                }
+
+                allow get, create, update: if isParticipant();
+                allow delete: if false;
+
+                match /offerCandidates/{candId} {
+                    allow read, create: if isParticipant();
+                    allow update, delete: if false;
+                }
+
+                match /answerCandidates/{candId} {
+                    allow read, create: if isParticipant();
+                    allow update, delete: if false;
+                }
+            }
         }
 
         match /{document=**} {
