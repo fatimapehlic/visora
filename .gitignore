@@ -4,3 +4,5 @@ dist/
 .env.*
 !.env.example
 *.log
+*serviceAccount*.json
+*firebase-adminsdk*.json
