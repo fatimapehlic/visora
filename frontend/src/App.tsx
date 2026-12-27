@@ -1,15 +1,18 @@
+import { lazy, Suspense } from "react";
 import { Routes, Route, Link } from "react-router";
 
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
+import RequireVolunteer from "./components/RequireVolunteer";
 
 import Home from "./pages/Home";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import RequestAssistance from "./pages/RequestAssistance";
-import Information from "./pages/Information";
-import Dashboard from "./pages/Dashboard";
-import RequireVolunteer from "./components/RequireVolunteer";
+
+const Login = lazy(() => import("./pages/Login"));
+const Register = lazy(() => import("./pages/Register"));
+const RequestAssistance = lazy(() => import("./pages/RequestAssistance"));
+const Information = lazy(() => import("./pages/Information"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const CallPage = lazy(() => import("./pages/CallPage"));
 
 import "./App.css";
 
@@ -25,50 +28,65 @@ export default function App() {
 
             <main id="main-content" tabIndex={-1}>
 
-                <Routes>
+                <Suspense
+                    fallback={
+                        <div className="container" role="status" aria-live="polite">
+                            <p>Loading...</p>
+                        </div>
+                    }
+                >
+                    <Routes>
 
-                    <Route path="/" element={<Home />} />
+                        <Route path="/" element={<Home />} />
 
-                    <Route path="/login" element={<Login />} />
+                        <Route path="/login" element={<Login />} />
 
-                    <Route
-                        path="/register"
-                        element={<Register />}
-                    />
+                        <Route
+                            path="/register"
+                            element={<Register />}
+                        />
 
-                    <Route
-                        path="/request"
-                        element={<RequestAssistance />}
-                    />
+                        <Route
+                            path="/request"
+                            element={<RequestAssistance />}
+                        />
 
-                    <Route
-                        path="*"
-                        element={
-                            <section className="container not-found">
-                                <h1>Page not found</h1>
+                        <Route
+                            path="/information"
+                            element={<Information />}
+                        />
 
-                                <p>
-                                    The requested page does not exist.
-                                </p>
+                        <Route
+                            path="/dashboard"
+                            element={
+                                <RequireVolunteer>
+                                    <Dashboard />
+                                </RequireVolunteer>
+                            }
+                        />
 
-                                <Link to="/">Return home</Link>
-                            </section>
-                        }
-                    />
-                    <Route
-                        path="/information"
-                        element={<Information />}
-                    />
-                    <Route
-                        path="/dashboard"
-                        element={
-                             <RequireVolunteer>
-                                 <Dashboard />
-                             </RequireVolunteer>
-                        }
-/>
+                        <Route
+                            path="/call/:requestId"
+                            element={<CallPage />}
+                        />
 
-                </Routes>
+                        <Route
+                            path="*"
+                            element={
+                                <section className="container not-found">
+                                    <h1>Page not found</h1>
+
+                                    <p>
+                                        The requested page does not exist.
+                                    </p>
+
+                                    <Link to="/">Return home</Link>
+                                </section>
+                            }
+                        />
+
+                    </Routes>
+                </Suspense>
 
             </main>
 

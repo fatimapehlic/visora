@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import { useAuth } from "../contexts/AuthContext";
 
@@ -18,6 +18,7 @@ import type {
 export default function RequestAssistance() {
 
     const { user, loading } = useAuth();
+    const navigate = useNavigate();
 
     const [request, setRequest] =
         useState<AssistanceRequest | null>(null);
@@ -70,6 +71,12 @@ export default function RequestAssistance() {
         );
 
     }, [guestUid]);
+
+    useEffect(() => {
+        if (accepted && currentRequest?.id) {
+            navigate(`/call/${currentRequest.id}`);
+        }
+    }, [accepted, currentRequest?.id, navigate]);
 
     useEffect(() => {
 
@@ -184,8 +191,7 @@ export default function RequestAssistance() {
                         </p>
 
                         <p>
-                            Video calling will be connected
-                            in the next development phase.
+                            Redirecting to your video call...
                         </p>
 
                         <button

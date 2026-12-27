@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { onSnapshot, Timestamp } from "firebase/firestore";
+import { useNavigate } from "react-router";
+import { doc, getDoc, onSnapshot, Timestamp } from "firebase/firestore";
+import { db } from "../config/firebase";
 import VolunteerRequests from "./VolunteerRequests";
 
 import {
@@ -21,9 +23,13 @@ type Presence = {
     activeRequestId: string | null;
 };
 
+const MAX_ACTIVE_CALL_AGE_MS = 15 * 60 * 1000; // 15 minuta
+
 export default function VolunteerAvailability({
     uid
 }: AvailabilityProps) {
+
+    const navigate = useNavigate();
 
     const [presence, setPresence] = useState<Presence | null>(null);
     const [connected, setConnected] = useState(false);
@@ -37,6 +43,37 @@ export default function VolunteerAvailability({
         presence !== null &&
         presence.isAvailable &&
         now - presence.lastSeenAt < PRESENCE_TIMEOUT;
+
+    // Preusmjeri na poziv SAMO ako je zahtjev stvarno 'accepted' i mlađi od 15 minuta
+    useEffect(() => {
+        const reqId = presence?.activeRequestId;
+        if (!reqId || reqId === "null") return;
+
+        let active = true;
+
+        getDoc(doc(db, "assistanceRequests", reqId))
+            .then((snap) => {
+                if (!active) return;
+                const data = snap.data();
+                if (!data || data.status !== "accepted") return;
+
+                const acceptedAtMs =
+                    data.acceptedAt instanceof Timestamp
+                        ? data.acceptedAt.toMillis()
+                        : 0;
+
+                if (acceptedAtMs > 0 && Date.now() - acceptedAtMs < MAX_ACTIVE_CALL_AGE_MS) {
+                    navigate(`/call/${reqId}`);
+                }
+            })
+            .catch(() => {
+                // Ako zahtjev ne postoji ili nemaš dozvolu, ostani na Dashboardu
+            });
+
+        return () => {
+            active = false;
+        };
+    }, [presence?.activeRequestId, navigate]);
 
     useEffect(() => {
 
@@ -235,11 +272,11 @@ export default function VolunteerAvailability({
 
             </div>
 
-          <VolunteerRequests
-              uid={uid}
-              online={online}
-              activeRequestId={presence?.activeRequestId ?? null}
-          />
+            <VolunteerRequests
+                uid={uid}
+                online={online}
+                activeRequestId={presence?.activeRequestId ?? null}
+            />
 
         </>
     );

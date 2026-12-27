@@ -2,11 +2,17 @@ import {
     createUserWithEmailAndPassword,
     signInWithEmailAndPassword,
     signOut,
-    updateProfile
+    updateProfile,
+    sendPasswordResetEmail,
+    sendEmailVerification,
+    onAuthStateChanged,
+    type User
 } from "firebase/auth";
 
 import { FirebaseError } from "firebase/app";
 import { auth } from "../config/firebase";
+
+export type AuthUser = User;
 
 export async function registerVolunteer(
     name: string,
@@ -18,6 +24,13 @@ export async function registerVolunteer(
         email.trim(),
         password
     );
+
+    // Send email verification automatically upon registration
+    try {
+        await sendEmailVerification(credential.user);
+    } catch {
+        // Verification email can also be resent later from the dashboard
+    }
 
     // The account already exists at this point.
     try {
@@ -42,12 +55,27 @@ export async function loginVolunteer(
     );
 }
 
+export async function resetVolunteerPassword(email: string) {
+    await sendPasswordResetEmail(auth, email.trim());
+}
+
+export async function sendVolunteerVerificationEmail() {
+    if (auth.currentUser && !auth.currentUser.emailVerified) {
+        await sendEmailVerification(auth.currentUser);
+    }
+}
+
 export async function logoutVolunteer() {
     await signOut(auth);
 }
 
-export function getAuthError(error: unknown): string {
+export function subscribeToAuthState(
+    callback: (user: AuthUser | null) => void
+) {
+    return onAuthStateChanged(auth, callback);
+}
 
+export function getAuthError(error: unknown): string {
 
     if (error instanceof FirebaseError) {
 
@@ -58,6 +86,9 @@ export function getAuthError(error: unknown): string {
 
             case "auth/invalid-email":
                 return "Please enter a valid email address.";
+
+            case "auth/missing-email":
+                return "Please enter your email address first.";
 
             case "auth/weak-password":
             case "auth/password-does-not-meet-requirements":
